@@ -50,6 +50,7 @@ video{width:100%;border-radius:12px;background:#000}
 const $=s=>document.querySelector(s);
 const TYPES={b:'🍳 فطور',l:'🍛 غداء',d:'🍽️ عشاء',s:'🍎 سناك'};
 const ACT={1.2:'خامل',1.375:'خفيف',1.55:'متوسط',1.725:'نشيط',1.9:'نشيط جدًا'};
+const GKEY='AQ.Ab8RN6LKpRTVwJULWL_IaR0yldB3m56tbZ9fLbMuxcDA9u0bjg',GMODEL='gemini-flash-latest';
 let S=JSON.parse(localStorage.zb||'null')||{key:'',model:'gemini-flash-latest',meals:{},weights:[],recipes:[],favs:[],uses:{},
  prof:{sex:'m',age:25,h:170,w:70,act:1.375,goal:'maintain'},tg:{kcal:2000,p:120,c:230,f:65}};
 if(S.model==='gemini-2.5-flash')S.model='gemini-flash-latest';
@@ -66,11 +67,10 @@ const tot=m=>m.items.reduce((a,i)=>({k:a.k+i.kcal,p:a.p+i.p,c:a.c+i.c,f:a.f+i.f}
 
 /* ---------- Gemini ---------- */
 async function gem(parts,{json=true,tools}={}){
- if(!S.key){toast('أضف مفتاح Gemini من الإعدادات');tab='set';render();throw 'nokey'}
  const body={contents:[{parts}]};
  if(json&&!tools)body.generationConfig={responseMimeType:'application/json'};
  if(tools)body.tools=tools;
- const rs=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${S.model}:generateContent?key=${S.key}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const rs=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GMODEL}:generateContent?key=${GKEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const j=await rs.json();
  if(!rs.ok)throw new Error(j.error?.message||'خطأ');
  const t=(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
@@ -207,8 +207,7 @@ function addW(){const kg=+$('#wk').value;if(!kg)return;S.weights=S.weights.filte
 
 /* ---------- Settings ---------- */
 function rSet(){const p=S.prof,g=S.tg;
- $('#m').innerHTML=`<div class="card"><b>🔑 مفتاح Gemini</b><div class="small">مجاني من aistudio.google.com/apikey — يُحفظ على جهازك فقط</div>
- <input id="k" type="password" value="${esc(S.key)}" placeholder="AIza..."><label>النموذج</label><input id="md" value="${esc(S.model)}"></div>
+ $('#m').innerHTML=`
  <div class="card"><b>🎯 هدفي</b><div class="row"><div style="flex:1"><label>الجنس</label><select id="sx"><option value="m" ${p.sex==='m'?'selected':''}>ذكر</option><option value="f" ${p.sex==='f'?'selected':''}>أنثى</option></select></div><div style="flex:1"><label>العمر</label><input id="ag" type="number" value="${p.age}"></div></div>
  <div class="row"><div style="flex:1"><label>الطول (سم)</label><input id="ht" type="number" value="${p.h}"></div><div style="flex:1"><label>الوزن (كغ)</label><input id="wt" type="number" value="${p.w}"></div></div>
  <label>النشاط</label><select id="ac">${Object.entries(ACT).map(([k,v])=>`<option value="${k}" ${+k===p.act?'selected':''}>${v}</option>`).join('')}</select>
@@ -220,7 +219,7 @@ function rSet(){const p=S.prof,g=S.tg;
 function rd(){const p=S.prof;p.sex=$('#sx').value;p.age=+$('#ag').value;p.h=+$('#ht').value;p.w=+$('#wt').value;p.act=+$('#ac').value;p.goal=$('#gl').value}
 function calc(){rd();const p=S.prof;let bmr=10*p.w+6.25*p.h-5*p.age+(p.sex==='m'?5:-161);let k=bmr*p.act;k+=p.goal==='lose'?-500:p.goal==='gain'?400:0;k=Math.round(k/10)*10;
  S.tg={kcal:k,p:Math.round(p.w*(p.goal==='gain'?2:1.8)),f:Math.round(k*.27/9),c:0};S.tg.c=Math.round((k-S.tg.p*4-S.tg.f*9)/4);save();rSet();toast('تم حساب الأهداف')}
-function saveSet(){rd();S.key=$('#k').value.trim();S.model=$('#md').value.trim()||'gemini-flash-latest';S.tg={kcal:+$('#tk').value,p:+$('#tp').value,c:+$('#tc').value,f:+$('#tf').value};save();toast('تم الحفظ ✓')}
+function saveSet(){rd();S.tg={kcal:+$('#tk').value,p:+$('#tp').value,c:+$('#tc').value,f:+$('#tf').value};save();toast('تم الحفظ ✓')}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='zubdah-backup.json';a.click()}
 function imp(f){if(!f)return;f.text().then(t=>{try{S=JSON.parse(t);save();render();toast('تم الاستيراد')}catch{toast('ملف غير صالح')}})}
 
